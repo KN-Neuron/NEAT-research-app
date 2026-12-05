@@ -18,58 +18,63 @@ from src.ui.sound import BeepPlayer
 
 APP_STYLESHEET = """
 QMainWindow, QWidget {
-    background-color: #0f172a;
-    color: #f8fafc;
+    background-color: #ffffff;
+    color: #111111;
     font-family: "Segoe UI", "Inter", Arial, sans-serif;
 }
+QLabel {
+    background-color: transparent;
+}
 QFrame#StartCard, QFrame#InputCard {
-    background-color: #1e293b;
-    border: 1px solid #334155;
+    background-color: #f8f9fa;
+    border: 1px solid #d1d5db;
     border-radius: 16px;
 }
 QLineEdit, QComboBox {
-    background-color: #0f172a;
-    color: #f8fafc;
-    border: 2px solid #334155;
+    background-color: #ffffff;
+    color: #111111;
+    border: 2px solid #cbd5e1;
     border-radius: 10px;
     padding: 8px 14px;
     font-size: 16px;
 }
 QLineEdit:focus, QComboBox:focus {
-    border: 2px solid #38bdf8;
+    border: 2px solid #1d4ed8;
 }
 QComboBox QAbstractItemView {
-    background-color: #1e293b;
-    color: #f8fafc;
-    selection-background-color: #0284c7;
+    background-color: #ffffff;
+    color: #111111;
+    border: 1px solid #cbd5e1;
+    selection-background-color: #dbeafe;
+    selection-color: #111111;
 }
 QPushButton {
-    background-color: #334155;
-    color: #f8fafc;
-    border: 1px solid #475569;
+    background-color: #f3f4f6;
+    color: #111111;
+    border: 1px solid #cbd5e1;
     border-radius: 10px;
     padding: 10px 20px;
     font-size: 16px;
     font-weight: 600;
 }
 QPushButton:hover {
-    background-color: #475569;
+    background-color: #e5e7eb;
 }
 QPushButton#PrimaryButton {
-    background-color: #0284c7;
-    border: 1px solid #38bdf8;
+    background-color: #1d4ed8;
+    border: 1px solid #1d4ed8;
     color: #ffffff;
 }
 QPushButton#PrimaryButton:hover {
-    background-color: #0369a1;
+    background-color: #1e40af;
 }
 QPushButton#SecondaryButton {
-    background-color: #1e293b;
-    border: 1px solid #475569;
-    color: #cbd5e1;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #374151;
 }
 QPushButton#SecondaryButton:hover {
-    background-color: #334155;
+    background-color: #f3f4f6;
 }
 """
 
