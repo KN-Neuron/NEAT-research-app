@@ -40,16 +40,16 @@ class StartScreen(QWidget):
 
         title = QLabel("Aplikacja Badawcza NEAT")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 32px; font-weight: 700; color: #f8fafc;")
+        title.setStyleSheet("font-size: 32px; font-weight: 700; color: #111111;")
         card_layout.addWidget(title)
 
         subtitle = QLabel("Protokół rejestracji EEG / Eyetracker")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle.setStyleSheet("font-size: 16px; color: #94a3b8; margin-bottom: 12px;")
+        subtitle.setStyleSheet("font-size: 16px; color: #4b5563; margin-bottom: 12px;")
         card_layout.addWidget(subtitle)
 
         mode_label = QLabel("Tryb uruchomienia:")
-        mode_label.setStyleSheet("font-size: 16px; font-weight: 600; color: #e2e8f0;")
+        mode_label.setStyleSheet("font-size: 16px; font-weight: 600; color: #1f2937;")
         card_layout.addWidget(mode_label)
 
         self.mode_combo = QComboBox(self)
@@ -58,7 +58,7 @@ class StartScreen(QWidget):
         card_layout.addWidget(self.mode_combo)
 
         uuid_label = QLabel("Subject ID (UUID):")
-        uuid_label.setStyleSheet("font-size: 16px; font-weight: 600; color: #e2e8f0;")
+        uuid_label.setStyleSheet("font-size: 16px; font-weight: 600; color: #1f2937;")
         card_layout.addWidget(uuid_label)
 
         uuid_row = QHBoxLayout()
@@ -78,7 +78,7 @@ class StartScreen(QWidget):
         card_layout.addLayout(uuid_row)
 
         self.error_label = QLabel("")
-        self.error_label.setStyleSheet("font-size: 14px; color: #f87171;")
+        self.error_label.setStyleSheet("font-size: 14px; color: #dc2626;")
         self.error_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.error_label.hide()
         card_layout.addWidget(self.error_label)
@@ -141,7 +141,7 @@ class SeriesInstructionScreen(QWidget):
         self.series_header_label = QLabel("Seria 1")
         self.series_header_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.series_header_label.setStyleSheet(
-            "font-size: 24px; font-weight: 600; color: #38bdf8; letter-spacing: 1px;"
+            "font-size: 24px; font-weight: 600; color: #1d4ed8; letter-spacing: 1px;"
         )
         layout.addWidget(self.series_header_label)
 
@@ -151,7 +151,7 @@ class SeriesInstructionScreen(QWidget):
         self.instruction_label.setTextFormat(Qt.TextFormat.RichText)
         self.instruction_label.setMaximumWidth(1000)
         self.instruction_label.setStyleSheet(
-            "font-size: 34px; font-weight: 600; color: #f8fafc; line-height: 1.4;"
+            "font-size: 34px; font-weight: 600; color: #000000; line-height: 1.4;"
         )
         layout.addWidget(self.instruction_label)
 
@@ -159,8 +159,8 @@ class SeriesInstructionScreen(QWidget):
         prompt_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         prompt_label.setTextFormat(Qt.TextFormat.RichText)
         prompt_label.setStyleSheet(
-            "font-size: 20px; color: #94a3b8; margin-top: 32px; padding: 14px 28px; "
-            "border: 1px solid #334155; border-radius: 10px; background-color: #1e293b;"
+            "font-size: 20px; color: #374151; margin-top: 32px; padding: 14px 28px; "
+            "border: 1px solid #d1d5db; border-radius: 10px; background-color: #f8f9fa;"
         )
         layout.addWidget(prompt_label, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -189,7 +189,7 @@ class FixationCrossScreen(QWidget):
         self.cross_label = QLabel("+", self)
         self.cross_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.cross_label.setStyleSheet(
-            "font-size: 120px; font-weight: 400; color: #f8fafc;"
+            "font-size: 120px; font-weight: 400; color: #000000;"
         )
         layout.addWidget(self.cross_label, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -209,7 +209,7 @@ class ReadingTextScreen(QWidget):
         self.text_label.setTextFormat(Qt.TextFormat.RichText)
         self.text_label.setMaximumWidth(1100)
         self.text_label.setStyleSheet(
-            "font-size: 32px; color: #f8fafc; line-height: 1.6;"
+            "font-size: 32px; color: #000000; line-height: 1.6;"
         )
         layout.addWidget(self.text_label, alignment=Qt.AlignmentFlag.AlignCenter)
 
@@ -245,7 +245,7 @@ class UserInputScreen(QWidget):
 
         prompt = QLabel("Wpisz swoją odpowiedź i naciśnij Enter:")
         prompt.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        prompt.setStyleSheet("font-size: 24px; font-weight: 600; color: #f8fafc;")
+        prompt.setStyleSheet("font-size: 24px; font-weight: 600; color: #111111;")
         layout.addWidget(prompt)
 
         self.answer_input = QLineEdit(self)
@@ -313,19 +313,19 @@ class BreakScreen(QWidget):
 
         title = QLabel("Przerwa między seriami")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 32px; font-weight: 600; color: #94a3b8;")
+        title.setStyleSheet("font-size: 32px; font-weight: 600; color: #4b5563;")
         layout.addWidget(title)
 
         self.timer_label = QLabel("30 s")
         self.timer_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.timer_label.setStyleSheet(
-            "font-size: 96px; font-weight: 700; color: #38bdf8;"
+            "font-size: 96px; font-weight: 700; color: #1d4ed8;"
         )
         layout.addWidget(self.timer_label)
 
         self.status_label = QLabel("Odpocznij chwilę przed następną serią.")
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.status_label.setStyleSheet("font-size: 20px; color: #cbd5e1;")
+        self.status_label.setStyleSheet("font-size: 20px; color: #374151;")
         layout.addWidget(self.status_label)
 
         self.pause_btn = QPushButton("Wstrzymaj / Wznów badanie", self)
@@ -341,14 +341,14 @@ class BreakScreen(QWidget):
         if is_paused:
             self.status_label.setText("Badanie wstrzymane (pauza).")
             self.timer_label.setStyleSheet(
-                "font-size: 96px; font-weight: 700; color: #fbbf24;"
+                "font-size: 96px; font-weight: 700; color: #b45309;"
             )
         else:
             self.status_label.setText(
                 f"Pozostało {remaining_seconds} z {total_seconds} sekund przerwy."
             )
             self.timer_label.setStyleSheet(
-                "font-size: 96px; font-weight: 700; color: #38bdf8;"
+                "font-size: 96px; font-weight: 700; color: #1d4ed8;"
             )
 
 
@@ -368,20 +368,20 @@ class EndScreen(QWidget):
 
         title = QLabel("Dziękujemy za udział w badaniu!")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title.setStyleSheet("font-size: 42px; font-weight: 700; color: #4ade80;")
+        title.setStyleSheet("font-size: 42px; font-weight: 700; color: #15803d;")
         layout.addWidget(title)
 
         subtitle = QLabel(
             "Nagrywanie z sensorów zostało zatrzymane, a wyniki zapisano pomyślnie."
         )
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        subtitle.setStyleSheet("font-size: 20px; color: #cbd5e1;")
+        subtitle.setStyleSheet("font-size: 20px; color: #374151;")
         layout.addWidget(subtitle)
 
         self.details_label = QLabel("")
         self.details_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.details_label.setStyleSheet(
-            "font-size: 16px; color: #94a3b8; margin-top: 8px; margin-bottom: 16px;"
+            "font-size: 16px; color: #4b5563; margin-top: 8px; margin-bottom: 16px;"
         )
         layout.addWidget(self.details_label)
 
