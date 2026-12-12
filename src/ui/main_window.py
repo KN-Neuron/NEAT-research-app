@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QMainWindow, QStackedWidget, QWidget
 
 from src.controller import SessionController, SessionState
 from src.ui.screens import (
     BreakScreen,
+    CalibrationInstructionScreen,
+    CalibrationResultScreen,
+    CalibrationTextScreen,
     EndScreen,
     FixationCrossScreen,
+    PauseOverlayScreen,
     ReadingTextScreen,
     SeriesInstructionScreen,
     StartScreen,
@@ -103,6 +107,10 @@ class MainWindow(QMainWindow):
         self.user_input_screen = UserInputScreen(self)
         self.break_screen = BreakScreen(self)
         self.end_screen = EndScreen(self)
+        self.calibration_instruction_screen = CalibrationInstructionScreen(self)
+        self.calibration_text_screen = CalibrationTextScreen(self)
+        self.calibration_result_screen = CalibrationResultScreen(self)
+        self.pause_screen = PauseOverlayScreen(self)
 
         self._screens_by_state: dict[SessionState, QWidget] = {
             SessionState.START_SCREEN: self.start_screen,
@@ -112,17 +120,25 @@ class MainWindow(QMainWindow):
             SessionState.USER_INPUT: self.user_input_screen,
             SessionState.BREAK: self.break_screen,
             SessionState.END_SCREEN: self.end_screen,
+            SessionState.CALIBRATION_INSTRUCTION: self.calibration_instruction_screen,
+            SessionState.CALIBRATION_TEXT: self.calibration_text_screen,
+            SessionState.CALIBRATION_RESULT: self.calibration_result_screen,
         }
 
         for screen in self._screens_by_state.values():
             self.stack.addWidget(screen)
+        self.stack.addWidget(self.pause_screen)
 
         self._connect_signals()
         self.stack.setCurrentWidget(self.start_screen)
 
     def _connect_signals(self) -> None:
+        # Skrót globalny pauzy (działa także, gdy focus jest w polu tekstowym)
+        self.pause_shortcut = QShortcut(QKeySequence(Qt.Key.Key_P), self)
+        self.pause_shortcut.activated.connect(self._on_pause_shortcut)
+
         # Sygnały z widoków do kontrolera
-        self.start_screen.start_requested.connect(self.controller.start_session)
+        self.start_screen.start_requested.connect(self._on_start_requested)
         self.instruction_screen.continue_requested.connect(
             self.controller.confirm_series_instruction
         )
@@ -131,6 +147,13 @@ class MainWindow(QMainWindow):
         self.user_input_screen.draft_changed.connect(self.controller.set_draft_answer)
         self.break_screen.pause_toggled.connect(self.controller.toggle_break_pause)
         self.end_screen.restart_requested.connect(self._on_restart_requested)
+        self.calibration_instruction_screen.continue_requested.connect(
+            self.controller.confirm_calibration_instruction
+        )
+        self.calibration_text_screen.reading_finished.connect(
+            self.controller.submit_calibration_reading
+        )
+        self.calibration_result_screen.back_requested.connect(self._on_restart_requested)
 
         # Sygnały z kontrolera do widoków
         self.controller.state_changed.connect(self._on_state_changed)
@@ -140,6 +163,42 @@ class MainWindow(QMainWindow):
         self.controller.break_tick.connect(self._on_break_tick)
         self.controller.beep_requested.connect(self._on_beep_requested)
         self.controller.session_finished.connect(self._on_session_finished)
+        self.controller.pause_changed.connect(self._on_pause_changed)
+        self.controller.calibration_text_ready.connect(
+            self._on_calibration_text_ready
+        )
+        self.controller.calibration_finished.connect(
+            self._on_calibration_finished
+        )
+
+    def _on_start_requested(self, user_id: str, mode: str) -> None:
+        """Rozprowadza start sesji: test kalibracyjny lub badanie właściwe."""
+        if mode.strip().lower() == "kalibracja":
+            self.controller.start_calibration(user_id)
+        else:
+            self.controller.start_session(user_id, mode)
+
+    def _on_pause_shortcut(self) -> None:
+        pausable_states = (
+            SessionState.FIXATION_CROSS,
+            SessionState.READING_TEXT,
+            SessionState.USER_INPUT,
+        )
+        if self.controller.state in pausable_states:
+            self.controller.toggle_pause()
+
+    def _on_pause_changed(self, is_paused: bool) -> None:
+        """Pokazuje/ukrywa nakładkę pauzy nad bieżącym ekranem badania."""
+        if is_paused:
+            self.pause_screen.setFocus(Qt.FocusReason.OtherFocusReason)
+            self.stack.setCurrentWidget(self.pause_screen)
+        else:
+            target_widget = self._screens_by_state.get(self.controller.state)
+            if target_widget is not None:
+                self.stack.setCurrentWidget(target_widget)
+                target_widget.setFocus(Qt.FocusReason.OtherFocusReason)
+                if self.controller.state == SessionState.USER_INPUT:
+                    self.user_input_screen.refocus_input()
 
     def _on_state_changed(self, state: SessionState) -> None:
         target_widget = self._screens_by_state.get(state)
@@ -150,6 +209,10 @@ class MainWindow(QMainWindow):
             self.instruction_screen.setFocus(Qt.FocusReason.OtherFocusReason)
         elif state == SessionState.USER_INPUT:
             self.user_input_screen.prepare_for_input()
+        elif state == SessionState.CALIBRATION_INSTRUCTION:
+            self.calibration_instruction_screen.setFocus(Qt.FocusReason.OtherFocusReason)
+        elif state == SessionState.CALIBRATION_TEXT:
+            self.calibration_text_screen.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def _on_instruction_ready(
         self, series_idx: int, total_series: int, instruction: str
@@ -177,6 +240,16 @@ class MainWindow(QMainWindow):
     def _on_session_finished(self, user_id: str, answers_path: str) -> None:
         self.end_screen.set_summary(user_id, answers_path)
 
+    def _on_calibration_text_ready(
+        self, text_idx: int, total_texts: int, html_text: str
+    ) -> None:
+        self.calibration_text_screen.set_calibration_text(
+            text_idx, total_texts, html_text
+        )
+
+    def _on_calibration_finished(self, payload: dict) -> None:
+        self.calibration_result_screen.set_results(payload)
+
     def _on_restart_requested(self) -> None:
         self.controller.state = SessionState.START_SCREEN
         self.start_screen.generate_new_uuid()
@@ -184,14 +257,29 @@ class MainWindow(QMainWindow):
 
     def keyPressEvent(self, event: QKeyEvent | None) -> None:
         if event is not None:
+            key = event.key()
             if (
                 self.controller.state == SessionState.SERIES_INSTRUCTION
-                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
             ):
                 event.accept()
                 self.controller.confirm_series_instruction()
                 return
-            if event.key() == Qt.Key.Key_Escape:
+            if (
+                self.controller.state == SessionState.CALIBRATION_INSTRUCTION
+                and key in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+            ):
+                event.accept()
+                self.controller.confirm_calibration_instruction()
+                return
+            if (
+                self.controller.state == SessionState.CALIBRATION_TEXT
+                and key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+            ):
+                event.accept()
+                self.controller.submit_calibration_reading()
+                return
+            if key == Qt.Key.Key_Escape:
                 event.accept()
                 self.close()
                 return

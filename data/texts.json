@@ -93,5 +93,35 @@
         }
       ]
     }
-  ]
+  ],
+  "calibration": {
+    "instruction": "Przeczytaj każdy tekst w swoim naturalnym tempie. Gdy skończysz, naciśnij spację.",
+    "texts": [
+      {
+        "id": "c1",
+        "text": "<p>Sztuka druku powstała w Chinach wiele stuleci przed naszą erą, jednak to metalowe czcionki ruchome, rozpowszechnione w Europie w połowie piętnastego wieku, na trwałe zmieniły sposób, w jaki ludzie dzielą się wiedzą. Najstarsze zachowane księgi drukowane tą metodą są dziś bezcennymi zabytkami, badanymi przez historyków, chemików i konserwatorów. Każda karta wykonana ręcznie mogła nosić ślady nietypowo ułożonych liter, błędów zecera lub odciśniętych palców czeladnika, dzięki czemu badacze potrafią czasem rozpoznać konkretnych rzemieślników na podstawie samych odbitek.</p><p>Rozprzestrzenianie się druku zmieniło również strukturę miast. Powstawały warsztaty introligatorskie, papiernie i sklepy z czcionkami, a umiejętność czytania przestała być przywilejem nielicznych. Egzemplarze pierwszych wydań bywały sprzedawane na jarmarkach razem z przyprawami i tkaninami, a ich cena przez długi czas pozostawała porównywalna z kosztem dobrego elementarza. W ciągu jednego pokolenia liczba dostępnych tytułów wzrosła kilkudziesięciokrotnie, co wywołało pierwszą w historii debatę o nadmiarze informacji i o tym, które książki naprawdę warto czytać.</p>",
+        "correct_answer": ""
+      },
+      {
+        "id": "c2",
+        "text": "<p>Rój pszczeli miodnych to organizm, w którym jedna rodzina liczy dziesiątki tysięcy osobników, a ich współpraca opiera się na precyzyjnym podziale zadań. Robotnice kolejno pełnią role pielęgniarek, budowniczych plastrów, strażniczek u wylotu oraz zbieraczek nektaru, a każda zmiana zawodu wynika z wieku i potrzeb całego społeczeństwa. Królowa, choć nazywana władczynią, nie wydaje rozkazów — jej rola sprowadza się głównie do składania jaj i wytwarzania substancji, które utrzymują spójność rodziny.</p><p>Komunikacja w ulu opiera się w dużej mierze na tańcu wykonywanym przez powracające zbieraczki. Kąt i czas trwania ruchów informują pozostałe pszczoły o kierunku oraz odległości do kwiatostanu, a intensywność sygnalizuje jakość znalezionego pożytku. Dzięki temu rój potrafi w krótkim czasie przenieść całe siły robocze na najbogatsze źródło nektaru. Badacze obserwujący te zachowania od dziesięcioleci wciąż znajdują w nich nowe zagadki, które podważają nasze wyobrażenie o prostocie owadziej inteligencji.</p>",
+        "correct_answer": ""
+      },
+      {
+        "id": "c3",
+        "text": "<p>Morze Bałtyckie należy do najmłodszych i jednocześnie najpłytszych mórz świata. Powstało z topniejącego lodowca pod koniec ostatniego zlodowacenia i do dziś charakteryzuje się niskim zasoleniem, bo wpływa do niego wiele dużych rzek, a dopływ słonej wody z oceanu jest niewielki. Właśnie dlatego bałtycka woda jest średnio kilka razy mniej słona niż typowa woda morska i zamarza łatwiej niż wody pełnosłone.</p><p>Pod dnem Bałtyku leży prawdziwe muzeum historii: tysiące wraków statków, od średniowiecznych kadłubów po okręty z dwudziestego wieku, doskonale zachowanych dzięki temu, że słabo zasolona woda nie sprzyja organizmom niszczącym drewno w innych morzach. Archeolodzy podwodni odkrywają kolejne kadłuby co roku, a niektóre z nich udaje się badać bez wynurzania, za pomocą zdalnie sterowanych pojazdów wyposażonych w kamery i sonary. Znajdki te opowiadają historię handlu, wojen i migracji, które przez stulecia toczyły się nad tym spokojnym morzem.</p>",
+        "correct_answer": ""
+      },
+      {
+        "id": "c4",
+        "text": "<p>Sen to jeden z najbardziej intrygujących stanów, w jakie zapada ludzki mózg. Przez noc przechodzimy kilkukrotnie przez kolejne fazy, od płytkiej senności przez głęboką fazę wolnych fal po fazę szybkich ruchów gałek ocznych, w której przytrafiają się najbardziej żywe marzenia senne. Każda pełna pętla trwa około półtorej godziny, a wraz z porankiem proporcje faz stopniowo się zmieniają, oddając coraz więcej miejsca fazie paradoksalnej, tuż przed przebudzeniem.</p><p>W czasie głębokiego snu organizm nie odpoczywa biernie. Przyspiesza wymiana substancji między komórkami mózgu, trwa proces utrwalania wspomnień z całego dnia, a tkanka mięśniowa odbudowuje drobne uszkodzenia. Zaburzenie rytmu snu, choćby przez jeden tydzień, obniża koncentrację, pogarsza pamięć i zwiększa apetyt na wysokokaloryczne przekąski. Badania prowadzone na ochotnikach pokazują spójnie, że regularna pora snu i przebudzenia ma dla samopoczucia większe znaczenie niż sama liczba godzin spędzonych w łóżku.</p>",
+        "correct_answer": ""
+      },
+      {
+        "id": "c5",
+        "text": "<p>Lodowce górskie to najwolniej płynące rzeki świata. Powstają tam, gdzie przez kolejne zimy śnieg odkłada się szybciej niż zdąża stopnieć, a jego ciężar z czasem zamienia białe warstwy w lód lodowcowy. Pod naciskiem własnej masy lód zaczyna się plastycznie deformować i sunąć w dół doliny z prędkością od kilku centymetrów do kilkuset metrów na rok, pchając przed sobą gruz i głazy, które z czasem przekształcą się w moreny.</p><p>Na języku lodowca widać ciemne smugi pyłu i gruzu, głębokie szczeliny świadczące o nierównomiernym ruchu mas lodu, a przy czołe topniejące strumienie wodne wyżłabiają jaskinie lodowe o turkusowym świetle. Lodowce od wieków stanowią ważny element gospodarki wysokogórskich dolin: zasilają rzeki w czasie suszy, a ich zanik mierzony z roku na rok jest dziś jednym z najdokładniejszych źródeł informacji o tempie zmian klimatu w najwyższych partiach gór.</p>",
+        "correct_answer": ""
+      }
+    ]
+  }
 }

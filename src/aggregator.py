@@ -101,6 +101,17 @@ class DataAggregator:
             raise RuntimeError("Sesja w DataAggregator nie została zainicjalizowana.")
         return self._write_to_disk()
 
+    def save_calibration_results(self, payload: dict) -> Path:
+        """Zapisuje wyniki testu kalibracyjnego do pliku `calibration.json` w katalogu sesji."""
+        if self.session_dir is None:
+            raise RuntimeError("Sesja w DataAggregator nie została zainicjalizowana.")
+        calibration_path = self.session_dir / "calibration.json"
+        calibration_path.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        return calibration_path
+
     def _write_to_disk(self) -> Path:
         assert self.session_dir is not None
         answers_path = self.session_dir / "answers.json"

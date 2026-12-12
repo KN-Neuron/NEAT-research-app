@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any
@@ -24,12 +26,16 @@ class SessionState(Enum):
     USER_INPUT = auto()
     BREAK = auto()
     END_SCREEN = auto()
+    CALIBRATION_INSTRUCTION = auto()
+    CALIBRATION_TEXT = auto()
+    CALIBRATION_RESULT = auto()
 
 
 @dataclass(frozen=True)
 class SessionConfig:
     """Parametry czasowe i strukturalne pojedynczego badania."""
 
+    calibration_iterations: int = 3
     num_series: int = 3
     iterations_per_series: int = 3
     fixation_cross_duration: float = 3.0
@@ -41,6 +47,7 @@ class SessionConfig:
     def from_dict(cls, data: dict[str, Any]) -> SessionConfig:
         """Tworzy obiekt SessionConfig ze słownika (obsługuje pełne i skrócone nazwy kluczy)."""
         return cls(
+            calibration_iterations=int(data.get("calibration_iterations", 3)),
             num_series=int(data.get("num_series", 3)),
             iterations_per_series=int(data.get("iterations_per_series", 3)),
             fixation_cross_duration=float(
@@ -58,6 +65,12 @@ class SessionConfig:
         )
 
 
+def count_words_in_html(html_text: str) -> int:
+    """Liczy słowa w tekście HTML, pomijając znaczniki markupu."""
+    plain_text = re.sub(r"<[^>]+>", " ", html_text)
+    return len([word for word in plain_text.split() if word])
+
+
 class SessionController(QObject):
     """
     Czysta maszyna stanów zarządzająca przebiegiem badania, czasem ekspozycji
@@ -72,6 +85,9 @@ class SessionController(QObject):
     break_tick = pyqtSignal(int, int, bool)  # remaining_s, total_s, is_paused
     beep_requested = pyqtSignal(int)  # remaining_s
     session_finished = pyqtSignal(str, str)  # user_id, answers_file_path
+    pause_changed = pyqtSignal(bool)  # is_paused
+    calibration_text_ready = pyqtSignal(int, int, str)  # text_idx, total_texts, html_text
+    calibration_finished = pyqtSignal(object)  # payload dict
 
     def __init__(
         self,
@@ -110,6 +126,16 @@ class SessionController(QObject):
         self.break_remaining_seconds: int = self.break_total_seconds
         self.is_break_paused: bool = False
 
+        self.is_paused: bool = False
+        self._phase_remaining_ms: int = 0
+
+        self.calibration_index: int = 1
+        self.calibration_total: int = max(1, self.experiment_config.calibration_iterations)
+        self.calibration_results: list[dict[str, Any]] = []
+        self.calibration_text_start: float = 0.0
+        self.calibration_words: int = 0
+        self.calibration_current_text_id: str = ""
+
         self._phase_timer: QTimer = QTimer(self)
         self._phase_timer.setSingleShot(True)
         self._phase_timer.timeout.connect(self._on_phase_timer_timeout)
@@ -144,6 +170,7 @@ class SessionController(QObject):
         - przechodzi do ekranu instrukcji pierwszej serii.
         """
         self._stop_all_timers()
+        self.is_paused = False
         self.user_id = user_id.strip()
         self.mode = mode
         self.active_config = (
@@ -200,6 +227,129 @@ class SessionController(QObject):
     def submit_dont_know(self) -> None:
         """Zatwierdza odpowiedź 'Nie wiem'."""
         self.submit_answer("Nie wiem")
+
+    def toggle_pause(self) -> bool:
+        """
+        Wstrzymuje lub wznawia bieżącą fazę badania (krzyżyk fiksacji, czytanie
+        tekstu, wprowadzanie odpowiedzi) z zachowaniem pozostałego czasu fazy.
+        """
+        if self.state not in (
+            SessionState.FIXATION_CROSS,
+            SessionState.READING_TEXT,
+            SessionState.USER_INPUT,
+        ):
+            return False
+
+        if self.is_paused:
+            self.is_paused = False
+            self._phase_timer.start(max(1, self._phase_remaining_ms))
+            self._send_marker_to_sensors("SESSION_RESUMED")
+        else:
+            remaining = self._phase_timer.remainingTime()
+            self._phase_remaining_ms = remaining if remaining > 0 else 0
+            self._phase_timer.stop()
+            self.is_paused = True
+            self._send_marker_to_sensors("SESSION_PAUSED")
+
+        self.pause_changed.emit(self.is_paused)
+        return self.is_paused
+
+    def start_calibration(self, user_id: str) -> None:
+        """
+        Uruchamia test kalibracyjny tempa czytania (bez sensorów):
+        uczestnik czyta kolejne teksty z osobnej puli kalibracyjnej
+        i sam zaznacza moment zakończenia czytania każdego z nich.
+        """
+        self._stop_all_timers()
+        self.is_paused = False
+        self.user_id = user_id.strip()
+        self.mode = "Kalibracja"
+
+        self.generator.reset()
+        self.aggregator.initialize_session(user_id=self.user_id, mode=self.mode)
+
+        self.calibration_index = 1
+        self.calibration_total = max(1, self.experiment_config.calibration_iterations)
+        self.calibration_results = []
+
+        self.state = SessionState.CALIBRATION_INSTRUCTION
+        self.state_changed.emit(SessionState.CALIBRATION_INSTRUCTION)
+
+    def confirm_calibration_instruction(self) -> None:
+        """Wywoływane po wciśnięciu klawisza Enter na ekranie instrukcji kalibracji."""
+        if self.state != SessionState.CALIBRATION_INSTRUCTION:
+            return
+        self.calibration_index = 1
+        self._enter_calibration_text()
+
+    def submit_calibration_reading(self) -> None:
+        """Rejestruje czas przeczytania bieżącego tekstu kalibracyjnego."""
+        if self.state != SessionState.CALIBRATION_TEXT:
+            return
+
+        elapsed_s = max(0.0, time.perf_counter() - self.calibration_text_start)
+        words = self.calibration_words
+        words_per_minute = (words / elapsed_s * 60.0) if elapsed_s > 0 else 0.0
+        self.calibration_results.append(
+            {
+                "text_index": self.calibration_index,
+                "text_id": self.calibration_current_text_id,
+                "word_count": words,
+                "reading_time_s": round(elapsed_s, 3),
+                "words_per_minute": round(words_per_minute, 1),
+            }
+        )
+
+        if self.calibration_index < self.calibration_total:
+            self.calibration_index += 1
+            self._enter_calibration_text()
+        else:
+            self._enter_calibration_result()
+
+    def _enter_calibration_text(self) -> None:
+        self.state = SessionState.CALIBRATION_TEXT
+        # Kalibracja nie ma limitu czasowego – upewniamy się, że żaden licznik fazy nie działa.
+        if self._phase_timer.isActive():
+            self._phase_timer.stop()
+        self.is_paused = False
+        text_item = self.generator.get_calibration_text(self.calibration_index)
+        self.calibration_current_text_id = text_item.id
+        self.calibration_words = count_words_in_html(text_item.text)
+        self.calibration_text_start = time.perf_counter()
+
+        self.state_changed.emit(SessionState.CALIBRATION_TEXT)
+        self.calibration_text_ready.emit(
+            self.calibration_index,
+            self.calibration_total,
+            text_item.text,
+        )
+
+    def _enter_calibration_result(self) -> None:
+        self.state = SessionState.CALIBRATION_RESULT
+
+        total_words = sum(r["word_count"] for r in self.calibration_results)
+        total_time_s = sum(r["reading_time_s"] for r in self.calibration_results)
+        average_words_per_minute = (
+            (total_words / total_time_s * 60.0) if total_time_s > 0 else 0.0
+        )
+
+        payload = {
+            "user_id": self.user_id,
+            "mode": self.mode,
+            "recorded_at": datetime.now().isoformat(timespec="seconds"),
+            "num_texts": len(self.calibration_results),
+            "per_text": self.calibration_results,
+            "summary": {
+                "total_words": total_words,
+                "total_reading_time_s": round(total_time_s, 3),
+                "average_words_per_minute": round(average_words_per_minute, 1),
+            },
+        }
+
+        saved_path = self.aggregator.save_calibration_results(payload)
+        payload["saved_to"] = str(saved_path)
+        self.state_changed.emit(SessionState.CALIBRATION_RESULT)
+        self.calibration_finished.emit(payload)
 
     def toggle_break_pause(self) -> bool:
         """Wstrzymuje lub wznawia odliczanie podczas przerwy między seriami."""
@@ -323,6 +473,7 @@ class SessionController(QObject):
 
     def _enter_end_screen(self) -> None:
         self._stop_all_timers()
+        self.is_paused = False
         self.state = SessionState.END_SCREEN
         self._send_marker_to_sensors("SESSION_END")
 

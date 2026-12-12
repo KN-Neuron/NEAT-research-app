@@ -53,7 +53,7 @@ class StartScreen(QWidget):
         card_layout.addWidget(mode_label)
 
         self.mode_combo = QComboBox(self)
-        self.mode_combo.addItems(["Eksperyment", "Demo"])
+        self.mode_combo.addItems(["Eksperyment", "Demo", "Kalibracja"])
         self.mode_combo.setMinimumHeight(46)
         card_layout.addWidget(self.mode_combo)
 
@@ -214,8 +214,8 @@ class ReadingTextScreen(QWidget):
         layout.addWidget(self.text_label, alignment=Qt.AlignmentFlag.AlignCenter)
 
     def set_reading_text(self, html_text: str) -> None:
-        """Ustawia tekst (HTML/RichText) do wyświetlenia."""
-        self.text_label.setText(html_text)
+        """Ustawia tekst (HTML/RichText) do wyświetlenia, wymuszając wyśrodkowanie akapitów."""
+        self.text_label.setText(f'<div align="center">{html_text}</div>')
 
 
 class UserInputScreen(QWidget):
@@ -282,6 +282,11 @@ class UserInputScreen(QWidget):
     def prepare_for_input(self) -> None:
         """Czyści pole odpowiedzi i wymusza natychmiastowy focus klawiatury (`setFocus()`)."""
         self.answer_input.clear()
+        self.answer_input.setFocus(Qt.FocusReason.OtherFocusReason)
+        QTimer.singleShot(0, self.answer_input.setFocus)
+
+    def refocus_input(self) -> None:
+        """Przywraca focus na pole odpowiedzi bez czyszczenia jego treści (np. po wznowieniu pauzy)."""
         self.answer_input.setFocus(Qt.FocusReason.OtherFocusReason)
         QTimer.singleShot(0, self.answer_input.setFocus)
 
@@ -416,3 +421,214 @@ class EndScreen(QWidget):
         app = QApplication.instance()
         if app is not None:
             app.quit()
+
+
+class CalibrationInstructionScreen(QWidget):
+    """Ekran instrukcji testu kalibracyjnego (CALIBRATION_INSTRUCTION). Czeka na Enter."""
+
+    continue_requested = pyqtSignal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.setContentsMargins(120, 80, 120, 80)
+        layout.setSpacing(36)
+
+        header = QLabel("Test kalibracyjny tempa czytania")
+        header.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.setStyleSheet(
+            "font-size: 28px; font-weight: 700; color: #38bdf8; letter-spacing: 1px;"
+        )
+        layout.addWidget(header)
+
+        instruction = QLabel(
+            "Przeczytasz kilka dłuższych tekstów przygotowanych specjalnie na ten test "
+            "— innych niż w badaniu właściwym.<br><br>Czytaj każdy tekst w swoim "
+            "<b>naturalnym tempie — bez limitu czasu</b>. Gdy skończysz czytać, "
+            "naciśnij <b>SPACJĘ</b>.<br><br>"
+            "Na tej podstawie program obliczy Twoją średnią prędkość czytania."
+        )
+        instruction.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        instruction.setWordWrap(True)
+        instruction.setTextFormat(Qt.TextFormat.RichText)
+        instruction.setMaximumWidth(1000)
+        instruction.setStyleSheet(
+            "font-size: 30px; font-weight: 600; color: #f8fafc; line-height: 1.4;"
+        )
+        layout.addWidget(instruction)
+
+        prompt_label = QLabel("Naciśnij klawisz <b>ENTER</b>, aby rozpocząć test")
+        prompt_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        prompt_label.setTextFormat(Qt.TextFormat.RichText)
+        prompt_label.setStyleSheet(
+            "font-size: 20px; color: #94a3b8; margin-top: 32px; padding: 14px 28px; "
+            "border: 1px solid #334155; border-radius: 10px; background-color: #1e293b;"
+        )
+        layout.addWidget(prompt_label, alignment=Qt.AlignmentFlag.AlignCenter)
+
+    def keyPressEvent(self, event: QKeyEvent | None) -> None:
+        if event is not None and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            event.accept()
+            self.continue_requested.emit()
+            return
+        super().keyPressEvent(event)
+
+
+class CalibrationTextScreen(QWidget):
+    """
+    Ekran pojedynczego tekstu kalibracyjnego (CALIBRATION_TEXT).
+    Uczestnik czyta we własnym tempie i naciska spację po zakończeniu czytania.
+    """
+
+    reading_finished = pyqtSignal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(140, 60, 140, 60)
+        layout.setSpacing(24)
+
+        self.header_label = QLabel("Tekst 1 z 3")
+        self.header_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.header_label.setStyleSheet(
+            "font-size: 20px; font-weight: 600; color: #38bdf8; letter-spacing: 1px;"
+        )
+        layout.addWidget(self.header_label)
+
+        self.text_label = QLabel("", self)
+        self.text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.text_label.setWordWrap(True)
+        self.text_label.setTextFormat(Qt.TextFormat.RichText)
+        self.text_label.setMaximumWidth(1100)
+        self.text_label.setStyleSheet(
+            "font-size: 32px; color: #f8fafc; line-height: 1.6;"
+        )
+        # Szerokość i pozycję etykiety steruje layout (jak w ekranie czytania):
+        # alignment=AlignCenter centruje widżet, stretch=1 daje mu środkową przestrzeń.
+        layout.addWidget(
+            self.text_label, 1, Qt.AlignmentFlag.AlignCenter
+        )
+
+        hint_label = QLabel(
+            "Przeczytaj tekst w swoim naturalnym tempie — <b>bez limitu czasu</b> — "
+            "i naciśnij <b>SPACJĘ</b>, gdy skończysz czytać."
+        )
+        hint_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hint_label.setTextFormat(Qt.TextFormat.RichText)
+        hint_label.setStyleSheet(
+            "font-size: 18px; color: #94a3b8; padding: 12px 24px; "
+            "border: 1px solid #334155; border-radius: 10px; background-color: #1e293b;"
+        )
+        layout.addWidget(hint_label, alignment=Qt.AlignmentFlag.AlignCenter)
+
+    def set_calibration_text(self, text_index: int, total_texts: int, html_text: str) -> None:
+        """Ustawia tekst kalibracyjny oraz informację o postępie testu (z wymuszonym wyśrodkowaniem)."""
+        self.header_label.setText(f"TEKST {text_index} Z {total_texts}")
+        self.text_label.setText(f'<div align="center">{html_text}</div>')
+
+    def keyPressEvent(self, event: QKeyEvent | None) -> None:
+        if event is not None and event.key() in (
+            Qt.Key.Key_Space,
+            Qt.Key.Key_Return,
+            Qt.Key.Key_Enter,
+        ):
+            event.accept()
+            self.reading_finished.emit()
+            return
+        super().keyPressEvent(event)
+
+
+class CalibrationResultScreen(QWidget):
+    """Ekran wyników testu kalibracyjnego (CALIBRATION_RESULT)."""
+
+    back_requested = pyqtSignal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.setSpacing(20)
+
+        title = QLabel("Test kalibracyjny zakończony")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setStyleSheet("font-size: 32px; font-weight: 700; color: #4ade80;")
+        layout.addWidget(title)
+
+        self.speed_label = QLabel("")
+        self.speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.speed_label.setStyleSheet(
+            "font-size: 64px; font-weight: 700; color: #38bdf8;"
+        )
+        layout.addWidget(self.speed_label)
+
+        self.details_label = QLabel("")
+        self.details_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.details_label.setWordWrap(True)
+        self.details_label.setMaximumWidth(900)
+        self.details_label.setStyleSheet(
+            "font-size: 17px; color: #cbd5e1; line-height: 1.5;"
+        )
+        layout.addWidget(self.details_label)
+
+        self.back_btn = QPushButton("Powrót do menu", self)
+        self.back_btn.setObjectName("PrimaryButton")
+        self.back_btn.setMinimumSize(240, 50)
+        self.back_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.back_btn.clicked.connect(self.back_requested.emit)
+        layout.addWidget(self.back_btn, alignment=Qt.AlignmentFlag.AlignCenter)
+
+    def set_results(self, payload: dict) -> None:
+        """Wyświetla podsumowanie prędkości czytania z payloadu kalibracji."""
+        summary = payload.get("summary", {})
+        average_wpm = summary.get("average_words_per_minute", 0.0)
+        total_words = summary.get("total_words", 0)
+        total_time = summary.get("total_reading_time_s", 0.0)
+        saved_path = str(payload.get("saved_to", ""))
+
+        self.speed_label.setText(f"{average_wpm:.0f} słów/min")
+        details_lines = [
+            f"Łącznie przeczytano {total_words} słów w {total_time:.1f} s "
+            f"({payload.get('num_texts', 0)} tekstów)."
+        ]
+        for entry in payload.get("per_text", []):
+            details_lines.append(
+                f"Tekst {entry.get('text_index', '?')}: {entry.get('word_count', 0)} słów, "
+                f"{entry.get('reading_time_s', 0.0):.1f} s "
+                f"({entry.get('words_per_minute', 0.0):.0f} słów/min)"
+            )
+        if saved_path:
+            details_lines.append(f"Zapisano wyniki w: {saved_path}")
+        self.details_label.setText("\n".join(details_lines))
+
+
+class PauseOverlayScreen(QWidget):
+    """Pełnoekranowa nakładka pokazywana podczas pauzy badania."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.setSpacing(24)
+
+        title = QLabel("PAUZA")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setStyleSheet("font-size: 96px; font-weight: 700; color: #fbbf24;")
+        layout.addWidget(title)
+
+        hint = QLabel("Badanie wstrzymane. Naciśnij klawisz <b>P</b>, aby kontynuować.")
+        hint.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        hint.setTextFormat(Qt.TextFormat.RichText)
+        hint.setStyleSheet("font-size: 22px; color: #cbd5e1;")
+        layout.addWidget(hint)
