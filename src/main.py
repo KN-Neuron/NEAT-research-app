@@ -37,7 +37,16 @@ def main() -> int:
     output_dir = PROJECT_ROOT / "output"
 
     eeg_module = MockEEGModule()
-    eyetracker_module = MockEyetrackerModule()
+    if "--mock" in sys.argv:
+        eyetracker_module = MockEyetrackerModule()
+    else:
+        from src.sensors.lsl_eyetracker import LSLEyetrackerModule
+
+        eyetracker_module = LSLEyetrackerModule()
+        if not eyetracker_module.connect():
+            print("Nie znaleziono strumienia gaze. Uruchom TobiiStreamEngine i kliknij Link "
+                  "(albo użyj --mock).")
+            return 1
     text_generator = TextGenerator(texts_path=texts_path)
     data_aggregator = DataAggregator(output_base_dir=output_dir)
 
