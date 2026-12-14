@@ -163,6 +163,7 @@ class MainWindow(QMainWindow):
 
     def _on_text_ready(self, _series_idx: int, _iteration_idx: int, html_text: str) -> None:
         self.reading_screen.set_reading_text(html_text)
+        self.reading_screen.repaint()
 
     def _on_user_input_started(
         self, _series_idx: int, _iteration_idx: int, _duration_s: float

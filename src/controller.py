@@ -244,13 +244,16 @@ class SessionController(QObject):
     def _enter_reading_text(self) -> None:
         self.state = SessionState.READING_TEXT
         self.current_text_item = self.generator.get_random_text(self.current_series)
-        self.text_appear_timestamp = self._send_marker_to_sensors("TEXT_DISPLAY_START")
-
         self.state_changed.emit(SessionState.READING_TEXT)
         self.text_ready.emit(
             self.current_series,
             self.current_iteration,
             self.current_text_item.text,
+        )
+        # Marker dopiero po narysowaniu tekstu (sygnały wyżej są synchroniczne)
+        self.text_appear_timestamp = self._send_marker_to_sensors(
+            f"TEXT_DISPLAY_START|series={self.current_series}"
+            f"|iter={self.current_iteration}|text={self.current_text_item.id}"
         )
 
         duration_ms = max(1, int(round(self.active_config.reading_duration * 1000)))
